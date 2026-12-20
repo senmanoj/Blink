@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080b14" />
+  <meta name="description" content="BLINK — See the course for 3 seconds, then beat it in the dark. 74 stages + Daily Run." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BLINK" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>BLINK v0.0.1</title>
+  <style>
+    :root {
+      --bg: #080b14;
+      --surface: #101626;
+      --surface-2: #161f36;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #eef4ff;
+      --muted: #8b9bb8;
+      --cyan: #00e5ff;
+      --green: #10eb9b;
+      --red: #ff3b5c;
+      --amber: #ffb800;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      position: relative;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 8px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+    .version-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Home Screen */
+    .home-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 16px 20px 24px;
+      gap: 18px;
+      overflow-y: auto;
+    }
+    .hero-card {
+      background: radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.14), rgba(16, 22, 38, 0.95) 65%);
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    .hero-logo {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      margin: 0;
+      color: #fff;
+      text-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
+    }
+    .hero-sub {
+      margin: 8px 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .progress-wrap {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: left;
+    }
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .progress-row strong {
+      color: var(--text);
+    }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #00e5ff, #00b8d4);
+      color: #04131c;
+      box-shadow: 0 8px 24px rgba(0, 229, 255, 0.28);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-amber {
+      background: linear-gradient(135deg, rgba(255, 184, 0, 0.18), rgba(255, 184, 0, 0.08));
+      color: var(--amber);
+      border: 1px solid rgba(255, 184, 0, 0.35);
+    }
+    .btn-danger {
+      background: rgba(255, 59, 92, 0.14);
+      color: var(--red);
+      border: 1px solid rgba(255, 59, 92, 0.35);
+    }
+    .btn-sm {
+      padding: 10px 14px;
+      font-size: 14px;
+      border-radius: 12px;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .home-footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      padding-bottom: 10px;
+      opacity: 0.8;
+    }
+
+    /* Stage Select Screen */
+    .stages-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 16px 24px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chapter-block {
+      margin-bottom: 18px;
+    }
+    .chapter-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+    .chapter-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .chapter-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .stage-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      position: relative;
+      min-height: 62px;
+    }
+    .stage-tile.cleared {
+      border-color: rgba(16, 235, 155, 0.35);
+      background: rgba(16, 235, 155, 0.07);
+    }
+    .stage-tile.current {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.14);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.2);
+    }
+    .stage-tile.locked {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+    .stage-tile.final-stage {
+      border-color: rgba(255, 184, 0, 0.5);
+    }
+    .stage-num {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .stage-meta {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .stage-tile.cleared .stage-meta {
+      color: var(--green);
+    }
+
+    /* Game Screen */
+    .game-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .stage-badge {
+      display: flex;
+      flex-direction: column;
+    }
+    .stage-badge-top {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .stage-badge-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .status-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      min-width: 96px;
+      text-align: center;
+    }
+    .status-pill.dark {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.2);
+      background: #05070d;
+    }
+    .status-pill.win {
+      color: var(--green);
+      border-color: rgba(16, 235, 155, 0.4);
+      background: rgba(16, 235, 155, 0.12);
+    }
+    .status-pill.fail {
+      color: var(--red);
+      border-color: rgba(255, 59, 92, 0.4);
+      background: rgba(255, 59, 92, 0.12);
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 12px;
+      min-height: 0;
+      position: relative;
+    }
+    canvas#gameCanvas {
+      background: #05070e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      touch-action: none;
+      display: block;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .bottom-dock {
+      padding: 8px 14px 14px;
+      flex-shrink: 0;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .hint-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .hint-bar strong {
+      color: var(--text);
+    }
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .result-card.visible {
+      display: flex;
+    }
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .result-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .result-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .toggle-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .toggle-btn.on {
+      background: var(--cyan);
+      color: #04131c;
+    }
+    .toggle-btn.off {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10eb9b;
+      color: #04131c;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- HOME SCREEN -->
+    <section id="homeScreen" class="screen active">
+      <div class="topbar">
+        <div class="brand-title">
+          <span class="brand-dot"></span> BLINK <span class="version-pill">v0.0.1</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="homeSoundBtn" title="Toggle Sound">🔊</button>
+          <button class="icon-btn" id="openSettingsBtn" title="Settings">⚙️</button>
+        </div>
+      </div>
+
+      <div class="home-body">
+        <div class="hero-card">
+          <h1 class="hero-logo">BLINK</h1>
+          <p class="hero-sub">
+            Study the neon course for 3 seconds.<br />
+            Then drag from start to finish in pitch darkness.
+          </p>
+          <div class="progress-wrap">
+            <div class="progress-row">
+              <span>CAMPAIGN PROGRESS</span>
+              <strong id="homeProgressText">0 / 74 Stages</strong>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="homeProgressFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="continueBtn">
+          ▶ Continue Stage 1
+        </button>
+
+        <button class="btn btn-secondary" id="stageSelectBtn">
+          🗺️ Select Stage (1 – 74)
+        </button>
+
+        <button class="btn btn-amber" id="dailyBtn">
+          ⚡ Daily 3-Stage Run
+        </button>
+
+        <div class="stats-strip">
+          <div class="stat-box">
+            <div class="stat-val" id="statHighest">1</div>
+            <div class="stat-lbl">Current Stage</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statCleared">0</div>
+            <div class="stat-lbl">Cleared</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statAttempts">0</div>
+            <div class="stat-lbl">Total Runs</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-footer">
+        BLINK v0.0.1 • 74 Stages • Offline Local Save Enabled
+      </div>
+    </section>
+
+    <!-- STAGE SELECT SCREEN -->
+    <section id="stagesScreen" class="screen">
+      <div class="topbar">
+        <button class="icon-btn" id="stagesBackBtn">←</button>
+        <div class="brand-title" style="font-size:16px;letter-spacing:0.1em;">SELECT STAGE</div>
+        <div class="version-pill" id="stagesCountPill">0/74</div>
+      </div>
+      <div class="stages-scroll" id="stagesContainer"></div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="gameScreen" class="screen">
+      <div class="game-hud">
+        <button class="icon-btn" id="gameBackBtn" title="Back">←</button>
+        <div class="stage-badge" style="flex:1;margin-left:4px;">
+          <span class="stage-badge-top" id="hudChapter">STAGE 1 / 74</span>
+          <span class="stage-badge-name" id="hudName">First Blink</span>
+        </div>
+        <div class="status-pill" id="statusPill">MEMORIZE</div>
+        <button class="icon-btn" id="gameSoundBtn" title="Toggle Sound">🔊</button>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+
+      <div class="bottom-dock">
+        <div class="hint-bar" id="hintBar">
+          Memorize the walls. Touch &amp; drag the <strong>cyan dot</strong> to the <strong>green zone</strong> once the lights go out.
+        </div>
+        <div class="result-card" id="resultCard">
+          <div class="result-top">
+            <div>
+              <div class="result-title" id="resultTitle">Stage Cleared!</div>
+              <div class="result-sub" id="resultSub">Time: 2.14s</div>
+            </div>
+            <button class="icon-btn" id="replayWatchBtn" title="Replay Path">↺</button>
+          </div>
+          <div class="result-actions">
+            <button class="btn btn-secondary btn-sm" id="retryBtn">Retry</button>
+            <button class="btn btn-primary btn-sm" id="nextBtn">Next Stage →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <h2 class="modal-title">
+        <span>Settings</span>
+        <span class="version-pill">v0.0.1</span>
+      </h2>
+      <div class="setting-row">
+        <span>Sound Effects</span>
+        <button class="toggle-btn on" id="toggleSoundSetting">ON</button>
+      </div>
+      <div class="setting-row">
+        <span>Vibration (Android)</span>
+        <button class="toggle-btn on" id="toggleHapticsSetting">ON</button>
+      </div>
+      <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+        <span style="font-size:12px;color:var(--muted);">Storage</span>
+        <span style="font-size:13px;">Progress is saved automatically on this device. No sign-in required.</span>
+      </div>
+      <button class="btn btn-danger btn-sm" id="resetProgressBtn">Reset All Progress</button>
+      <button class="btn btn-secondary btn-sm" id="closeSettingsBtn">Close</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const APP_VERSION = 'v0.0.1';
+      const TOTAL_STAGES = 74;
+      const SAVE_KEY = 'blink_v001_local_save';
+      const LOGICAL_W = 360;
+      const LOGICAL_H = 520;
+      const PLAYER_R = 11;
+      const GOAL_R = 22;
+
+      // Register Service Worker for Offline PWA support
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // ---------- SAVE SYSTEM (LocalStorage, Auto-Save) ----------
+      const defaultSave = () => ({
+        version: APP_VERSION,
+        highestUnlocked: 1,
+        completed: {}, // { "1": { bestTime: 2.41, clears: 1 } }
+        totalAttempts: 0,
+        soundMuted: false,
+        haptics: true,
+        dailyBest: {} // { "2026-12-20": { cleared: 3, time: 9.2 } }
+      });
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return defaultSave();
+          const parsed = JSON.parse(raw);
+          return Object.assign(defaultSave(), parsed);
+        } catch (e) {
+          return defaultSave();
+        }
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+        } catch (e) {}
+      }
+
+      let saveData = loadSave();
+
+      // ---------- AUDIO SYNTH (100% Offline Web Audio API) ----------
+      let audioCtx = null;
+      function ensureAudio() {
+        if (saveData.soundMuted) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type = 'sine', gainVal = 0.09, slideTo = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      const SFX = {
+        tick: () => playTone(660, 0.06, 'sine', 0.06),
+        dark: () => playTone(180, 0.25, 'triangle', 0.12, 65),
+        flash: () => playTone(1100, 0.12, 'sine', 0.08, 700),
+        crash: () => {
+          playTone(130, 0.24, 'sawtooth', 0.11, 45);
+          if (saveData.haptics && navigator.vibrate) navigator.vibrate([45, 30, 65]);
+        },
+        win: () => {
+          playTone(523.25, 0.14, 'triangle', 0.1);
+          setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.1), 80);
+          setTimeout(() => playTone(783.99, 0.28, 'triangle', 0.11), 160);
+          if (saveData.haptics && navigator.vibrate) navigator.vibrate([25, 25, 45]);
+        }
+      };
+
+      // ---------- DETERMINISTIC PRNG ----------
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function() {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // ---------- CHAPTERS & 74-STAGE GENERATOR ----------
+      const CHAPTERS = [
+        { id: 1, name: 'First Light', range: [1, 12], desc: 'Static neon walls' },
+        { id: 2, name: 'Narrow Margins', range: [13, 24], desc: 'Tighter turns & gates' },
+        { id: 3, name: 'The Flashlight', range: [25, 36], desc: 'Mid-run flash pulse' },
+        { id: 4, name: 'Kinetic Dark', range: [37, 48], desc: 'Moving barriers' },
+        { id: 5, name: 'Phantom Maze', range: [49, 62], desc: 'Flash + Moving walls' },
+        { id: 6, name: 'The Abyss', range: [63, 74], desc: 'Final gauntlet to Stage 74' }
+      ];
+
+      const STAGE_NAMES = [
+        'First Blink', 'Twin Gates', 'The Chicane', 'Side Step', 'Pillar Hall', 'Split Vision',
+        'S-Curve', 'Narrow Door', 'Zigzag', 'The Arch', 'Offset Lanes', 'Light Switch',
+        'Needle Eye', 'Double Bend', 'Razor Alley', 'Crossroads', 'Slalom Run', 'Tightrope',
+        'Box Canyon', 'Switchback', 'The Funnel', 'Broken Bridge', 'Pinball', 'Threshold',
+        'Spark Pulse', 'Echo Chamber', 'Halfway Glint', 'Strobe Alley', 'Ghost Corridor', 'Flashpoint',
+        'Midnight Blink', 'Beacon', 'Afterimage', 'Retina Burn', 'Shutter Speed', 'Solar Flare',
+        'The Pendulum', 'Sliding Door', 'Metronome', 'Twin Pistons', 'Gatekeeper', 'Clockwork',
+        'Crossing Guard', 'Pulse Barrier', 'Sweep Line', 'Moving Target', 'Rhythm Dark', 'Kinetic Lock',
+        'Shadow Drift', 'Phantom Gate', 'Mirage Run', 'Blind Timing', 'Neon Labyrinth', 'Flicker Shift',
+        'Dark Current', 'Phase Walk', 'Ghost Pistons', 'Whispering Walls', 'Prism Vault', 'Eclipse Path',
+        'Deep Signal', 'Void Runner', 'Abyss Entry', 'Event Horizon', 'Zero Lux', 'Blackout Sprint',
+        'Singularity', 'Obsidian Maze', 'Dark Matter', 'Nightfall', 'Last Beacon', 'Final Approach',
+        'Edge of Sight', 'TOTAL ECLIPSE'
+      ];
+
+      function getChapterForStage(n) {
+        return CHAPTERS.find(c => n >= c.range[0] && n <= c.range[1]) || CHAPTERS[5];
+      }
+
+      // Geometry helpers for guaranteed solvable obstacle placement
+      function distPointToSeg(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      }
+
+      function rectIntersectsPolyline(rx, ry, rw, rh, pts, pad) {
+        const cx = rx + rw / 2;
+        const cy = ry + rh / 2;
+        const samplePts = [
+          [rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh],
+          [cx, cy], [cx, ry], [cx, ry + rh], [rx, cy], [rx + rw, cy]
+        ];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, y1] = pts[i];
+          const [x2, y2] = pts[i + 1];
+          // Sample along segment too
+          const steps = 10;
+          for (let s = 0; s <= steps; s++) {
+            const sx = x1 + ((x2 - x1) * s) / steps;
+            const sy = y1 + ((y2 - y1) * s) / steps;
+            if (sx >= rx - pad && sx <= rx + rw + pad && sy >= ry - pad && sy <= ry + rh + pad) {
+              return true;
+            }
+          }
+          for (const [px, py] of samplePts) {
+            if (distPointToSeg(px, py, x1, y1, x2, y2) < pad) return true;
+          }
+        }
+        return false;
+      }
+
+      function buildStage(stageNum, customSeed = null) {
+        const n = stageNum;
+        const rng = mulberry32(customSeed !== null ? customSeed : n * 7919 + 1337);
+        const chapter = getChapterForStage(n);
+
+        // Preview time scales gently from 3.4s down to 2.4s
+        const previewSec = Number(Math.max(2.4, 3.4 - (n - 1) * 0.013).toFixed(2));
+        const hasFlash = (n >= 25 && n <= 36) || (n >= 49 && n <= 62) || (n >= 68);
+        const hasMovers = (n >= 37);
+
+        // Start at bottom, Goal at top (natural thumb drag upward)
+        const startX = 65 + Math.floor(rng() * (LOGICAL_W - 130));
+        const startY = LOGICAL_H - 52;
+        const goalX = 65 + Math.floor(rng() * (LOGICAL_W - 130));
+        const goalY = 54;
+
+        // Build a guaranteed-safe zigzag / winding waypoint path from Start to Goal
+        const numBends = Math.min(5, 2 + Math.floor(n / 15));
+        const waypoints = [[startX, startY]];
+        for (let i = 1; i <= numBends; i++) {
+          const frac = i / (numBends + 1);
+          const wy = Math.round(startY - (startY - goalY) * frac);
+          // Alternate left/right biases for memorable turns
+          const biasLeft = (i + n) % 2 === 0;
+          const wx = biasLeft
+            ? 56 + Math.floor(rng() * 115)
+            : LOGICAL_W - 56 - Math.floor(rng() * 115);
+          waypoints.push([wx, wy]);
+        }
+        waypoints.push([goalX, goalY]);
+
+        // Safe corridor clearance shrinks slightly with difficulty, always comfortably playable (>= 32px)
+        const clearance = Math.max(32, 46 - Math.floor(n * 0.17));
+
+        const walls = [];
+        const movers = [];
+
+        // 1. Place horizontal gate walls between waypoint rows that force the player through the path
+        for (let i = 0; i < waypoints.length - 1; i++) {
+          const [x1, y1] = waypoints[i];
+          const [x2, y2] = waypoints[i + 1];
+          const midY = Math.round((y1 + y2) / 2);
+          const midX = Math.round((x1 + x2) / 2);
+          const wallH = 14 + Math.floor(rng() * 6);
+          const gapHalf = clearance + 6;
+
+          // Left segment of gate
+          const leftW = midX - gapHalf - 10;
+          if (leftW > 24) {
+            const cand = { x: 10, y: midY - wallH / 2, w: leftW, h: wallH };
+            if (!rectIntersectsPolyline(cand.x, cand.y, cand.w, cand.h, waypoints, clearance - 4)) {
+              walls.push(cand);
+            }
+          }
+          // Right segment of gate
+          const rightX = midX + gapHalf;
+          const rightW = LOGICAL_W - 10 - rightX;
+          if (rightW > 24) {
+            const cand = { x: rightX, y: midY - wallH / 2, w: rightW, h: wallH };
+            if (!rectIntersectsPolyline(cand.x, cand.y, cand.w, cand.h, waypoints, clearance - 4)) {
+              walls.push(cand);
+            }
+          }
+        }
+
+        // 2. Add extra static pillars/blocks safely outside the guaranteed corridor
+        const extraAttempts = 16 + Math.floor(n * 0.5);
+        const maxExtra = Math.min(12, 3 + Math.floor(n / 7));
+        let added = 0;
+        for (let a = 0; a < extraAttempts && added < maxExtra; a++) {
+          const isVert = rng() > 0.55;
+          const rw = isVert ? 16 + Math.floor(rng() * 12) : 34 + Math.floor(rng() * 62);
+          const rh = isVert ? 42 + Math.floor(rng() * 66) : 16 + Math.floor(rng() * 14);
+          const rx = 14 + Math.floor(rng() * (LOGICAL_W - 28 - rw));
+          const ry = 88 + Math.floor(rng() * (LOGICAL_H - 176 - rh));
+
+          if (rectIntersectsPolyline(rx, ry, rw, rh, waypoints, clearance)) continue;
+          // Avoid overlapping existing walls closely
+          let overlaps = false;
+          for (const w of walls) {
+            if (rx < w.x + w.w + 10 && rx + rw + 10 > w.x && ry < w.y + w.h + 10 && ry + rh + 10 > w.y) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (!overlaps) {
+            walls.push({ x: rx, y: ry, w: rw, h: rh });
+            added++;
+          }
+        }
+
+        // 3. Add moving kinetic barriers for Chapter 4+ (Stages 37–74)
+        if (hasMovers) {
+          const moverCount = n >= 63 ? 3 : n >= 50 ? 2 : 1;
+          for (let m = 0; m < moverCount; m++) {
+            const frac = (m + 1) / (moverCount + 1);
+            const my = Math.round(110 + (LOGICAL_H - 220) * frac);
+            const mw = n >= 65 ? 74 : 62;
+            const mh = 14;
+            const speed = 1.15 + (n - 36) * 0.02 + m * 0.25;
+            const amp = Math.min(110, (LOGICAL_W - mw - 36) / 2);
+            const baseX = (LOGICAL_W - mw) / 2;
+            movers.push({
+              baseX,
+              y: my,
+              w: mw,
+              h: mh,
+              amp,
+              speed,
+              phase: rng() * Math.PI * 2
+            });
+          }
+        }
+
+        return {
+          num: n,
+          name: STAGE_NAMES[n - 1] || `Stage ${n}`,
+          chapter: chapter.name,
+          isFinal: n === TOTAL_STAGES,
+          previewSec,
+          hasFlash,
+          flashTriggered: false,
+          start: { x: startX, y: startY },
+          goal: { x: goalX, y: goalY },
+          walls,
+          movers
+        };
+      }
+
+      // ---------- DAILY 3-STAGE RUN ----------
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function buildDailyStages() {
+        const key = getTodayKey();
+        let hash = 2166136261;
+        for (let i = 0; i < key.length; i++) {
+          hash ^= key.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        return [
+          buildStage(12, hash + 101),
+          buildStage(34, hash + 202),
+          buildStage(58, hash + 303)
+        ].map((st, idx) => ({
+          ...st,
+          name: `Daily #${idx + 1} (${key})`,
+          chapter: `DAILY RUN ${idx + 1}/3`,
+          isDaily: true,
+          dailyIndex: idx
+        }));
+      }
+
+      // ---------- UI REFERENCES ----------
+      const screens = {
+        home: document.getElementById('homeScreen'),
+        stages: document.getElementById('stagesScreen'),
+        game: document.getElementById('gameScreen')
+      };
+
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrap = document.getElementById('canvasWrap');
+
+      const homeProgressText = document.getElementById('homeProgressText');
+      const homeProgressFill = document.getElementById('homeProgressFill');
+      const continueBtn = document.getElementById('continueBtn');
+      const statHighest = document.getElementById('statHighest');
+      const statCleared = document.getElementById('statCleared');
+      const statAttempts = document.getElementById('statAttempts');
+      const stagesContainer = document.getElementById('stagesContainer');
+      const stagesCountPill = document.getElementById('stagesCountPill');
+
+      const hudChapter = document.getElementById('hudChapter');
+      const hudName = document.getElementById('hudName');
+      const statusPill = document.getElementById('statusPill');
+      const hintBar = document.getElementById('hintBar');
+      const resultCard = document.getElementById('resultCard');
+      const resultTitle = document.getElementById('resultTitle');
+      const resultSub = document.getElementById('resultSub');
+      const retryBtn = document.getElementById('retryBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const replayWatchBtn = document.getElementById('replayWatchBtn');
+
+      const settingsModal = document.getElementById('settingsModal');
+      const toggleSoundSetting = document.getElementById('toggleSoundSetting');
+      const toggleHapticsSetting = document.getElementById('toggleHapticsSetting');
+      const homeSoundBtn = document.getElementById('homeSoundBtn');
+      const gameSoundBtn = document.getElementById('gameSoundBtn');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      function showScreen(name) {
+        Object.values(screens).forEach(s => s.classList.remove('active'));
+        screens[name].classList.add('active');
+        if (name === 'home') refreshHomeUI();
+        if (name === 'stages') renderStageGrid();
+        if (name === 'game') resizeCanvas();
+      }
+
+      function syncSoundUI() {
+        const icon = saveData.soundMuted ? '🔇' : '🔊';
+        homeSoundBtn.textContent = icon;
+        gameSoundBtn.textContent = icon;
+        toggleSoundSetting.textContent = saveData.soundMuted ? 'OFF' : 'ON';
+        toggleSoundSetting.className = 'toggle-btn ' + (saveData.soundMuted ? 'off' : 'on');
+        toggleHapticsSetting.textContent = saveData.haptics ? 'ON' : 'OFF';
+        toggleHapticsSetting.className = 'toggle-btn ' + (saveData.haptics ? 'on' : 'off');
+      }
+
+      function refreshHomeUI() {
+        const clearedCount = Object.keys(saveData.completed).length;
+        const pct = Math.round((clearedCount / TOTAL_STAGES) * 100);
+        homeProgressText.textContent = `${clearedCount} / ${TOTAL_STAGES} Stages (${pct}%)`;
+        homeProgressFill.style.width = `${pct}%`;
+
+        const nextPlay = Math.min(TOTAL_STAGES, saveData.highestUnlocked);
+        continueBtn.textContent = clearedCount >= TOTAL_STAGES
+          ? `🏆 Replay Final Stage 74`
+          : `▶ Continue Stage ${nextPlay}`;
+
+        statHighest.textContent = nextPlay;
+        statCleared.textContent = clearedCount;
+        statAttempts.textContent = saveData.totalAttempts;
+        syncSoundUI();
+      }
+
+      function renderStageGrid() {
+        const clearedCount = Object.keys(saveData.completed).length;
+        stagesCountPill.textContent = `${clearedCount}/${TOTAL_STAGES}`;
+        stagesContainer.innerHTML = '';
+
+        for (const ch of CHAPTERS) {
+          const block = document.createElement('div');
+          block.className = 'chapter-block';
+
+          const hdr = document.createElement('div');
+          hdr.className = 'chapter-hdr';
+          hdr.innerHTML = `<span class="chapter-title">Ch.${ch.id}: ${ch.name}</span><span class="chapter-sub">${ch.desc}</span>`;
+          block.appendChild(hdr);
+
+          const grid = document.createElement('div');
+          grid.className = 'stage-grid';
+
+          for (let s = ch.range[0]; s <= ch.range[1]; s++) {
+            const tile = document.createElement('button');
+            const isUnlocked = s <= saveData.highestUnlocked;
+            const rec = saveData.completed[String(s)];
+            tile.className = 'stage-tile';
+            if (rec) tile.classList.add('cleared');
+            if (s === saveData.highestUnlocked && !rec) tile.classList.add('current');
+            if (!isUnlocked) tile.classList.add('locked');
+            if (s === TOTAL_STAGES) tile.classList.add('final-stage');
+
+            const metaText = rec
+              ? `★ ${rec.bestTime.toFixed(1)}s`
+              : isUnlocked
+                ? (s === TOTAL_STAGES ? 'FINAL' : 'PLAY')
+                : '🔒';
+
+            tile.innerHTML = `<span class="stage-num">${s}</span><span class="stage-meta">${metaText}</span>`;
+            if (isUnlocked) {
+              tile.addEventListener('click', () => startCampaignStage(s));
+            }
+            grid.appendChild(tile);
+          }
+
+          block.appendChild(grid);
+          stagesContainer.appendChild(block);
+        }
+      }
+
+      // ---------- GAME ENGINE ----------
+      let mode = 'campaign'; // 'campaign' | 'daily'
+      let dailyStages = [];
+      let dailyIdx = 0;
+      let dailyResults = [];
+
+      let currentStage = null;
+      let phase = 'idle'; // 'preview' | 'ready' | 'running' | 'reveal'
+      let phaseStart = 0;
+      let lastTickSec = -1;
+      let flashUntil = 0;
+
+      let player = { x: 0, y: 0 };
+      let dragging = false;
+      let activePointerId = null;
+      let pathPoints = [];
+      let runStartMs = 0;
+      let runElapsed = 0;
+      let outcome = null; // 'win' | 'crash' | 'lift'
+      let failPoint = null;
+      let replayStartMs = 0;
+      const REPLAY_DUR = 1550;
+
+      let canvasScale = 1;
+      function resizeCanvas() {
+        const rect = canvasWrap.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const maxW = rect.width - 4;
+        const maxH = rect.height - 4;
+        const scale = Math.min(maxW / LOGICAL_W, maxH / LOGICAL_H);
+        canvasScale = scale;
+
+        const cssW = Math.floor(LOGICAL_W * scale);
+        const cssH = Math.floor(LOGICAL_H * scale);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.style.width = `${cssW}px`;
+        canvas.style.height = `${cssH}px`;
+        canvas.width = Math.floor(cssW * dpr);
+        canvas.height = Math.floor(cssH * dpr);
+        ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      }
+
+      window.addEventListener('resize', () => {
+        if (screens.game.classList.contains('active')) resizeCanvas();
+      });
+
+      function startCampaignStage(stageNum) {
+        mode = 'campaign';
+        currentStage = buildStage(stageNum);
+        showScreen('game');
+        beginStage();
+      }
+
+      function startDailyRun() {
+        mode = 'daily';
+        dailyStages = buildDailyStages();
+        dailyIdx = 0;
+        dailyResults = [];
+        currentStage = dailyStages[0];
+        showScreen('game');
+        beginStage();
+      }
+
+      function beginStage() {
+        phase = 'preview';
+        phaseStart = performance.now();
+        lastTickSec = Math.ceil(currentStage.previewSec);
+        flashUntil = 0;
+        currentStage.flashTriggered = false;
+
+        player = { x: currentStage.start.x, y: currentStage.start.y };
+        dragging = false;
+        activePointerId = null;
+        pathPoints = [];
+        outcome = null;
+        failPoint = null;
+
+        if (mode === 'campaign') {
+          hudChapter.textContent = currentStage.isFinal
+            ? `FINAL STAGE • ${TOTAL_STAGES} / ${TOTAL_STAGES}`
+            : `STAGE ${currentStage.num} / ${TOTAL_STAGES} • ${currentStage.chapter.toUpperCase()}`;
+        } else {
+          hudChapter.textContent = currentStage.chapter;
+        }
+        hudName.textContent = currentStage.name;
+
+        resultCard.classList.remove('visible');
+        hintBar.style.display = 'block';
+        hintBar.innerHTML = currentStage.hasFlash
+          ? 'Memorize the walls! A brief <strong>flashlight pulse</strong> will trigger halfway up.'
+          : currentStage.movers.length
+            ? 'Watch the <strong>moving barriers</strong> and time their rhythm in your head.'
+            : 'Memorize the walls. Touch &amp; drag the <strong>cyan dot</strong> to the <strong>green zone</strong>.';
+
+        statusPill.className = 'status-pill';
+        statusPill.textContent = `${currentStage.previewSec.toFixed(1)}s`;
+      }
+
+      function getMoverRect(m, tSec) {
+        const x = m.baseX + Math.sin(tSec * m.speed + m.phase) * m.amp;
+        return { x, y: m.y, w: m.w, h: m.h };
+      }
+
+      function circleHitsRect(cx, cy, r, rect) {
+        const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+        const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+        const dx = cx - nx;
+        const dy = cy - ny;
+        return dx * dx + dy * dy < r * r;
+      }
+
+      function toLogicalCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (clientX - rect.left) / canvasScale,
+          y: (clientY - rect.top) / canvasScale
+        };
+      }
+
+      function finishRun(resType) {
+        phase = 'reveal';
+        dragging = false;
+        activePointerId = null;
+        outcome = resType;
+        runElapsed = (performance.now() - runStartMs) / 1000;
+        replayStartMs = performance.now();
+
+        saveData.totalAttempts++;
+
+        if (resType === 'win') {
+          SFX.win();
+          statusPill.className = 'status-pill win';
+          statusPill.textContent = 'CLEARED';
+
+          if (mode === 'campaign') {
+            const key = String(currentStage.num);
+            const prev = saveData.completed[key];
+            if (!prev || runElapsed < prev.bestTime) {
+              saveData.completed[key] = { bestTime: runElapsed, clears: (prev ? prev.clears : 0) + 1 };
+            } else {
+              saveData.completed[key].clears++;
+            }
+            if (currentStage.num >= saveData.highestUnlocked && currentStage.num < TOTAL_STAGES) {
+              saveData.highestUnlocked = currentStage.num + 1;
+            }
+            persistSave();
+
+            if (currentStage.isFinal) {
+              resultTitle.textContent = '🏆 ALL 74 STAGES CONQUERED!';
+              resultSub.textContent = `Final Stage cleared in ${runElapsed.toFixed(2)}s`;
+              nextBtn.textContent = 'Home';
+            } else {
+              resultTitle.textContent = `Stage ${currentStage.num} Cleared!`;
+              resultSub.textContent = `Time: ${runElapsed.toFixed(2)}s • Auto-saved`;
+              nextBtn.textContent = `Stage ${currentStage.num + 1} →`;
+            }
+          } else {
+            dailyResults.push({ win: true, time: runElapsed });
+            persistSave();
+            if (dailyIdx < dailyStages.length - 1) {
+              resultTitle.textContent = `Daily ${dailyIdx + 1}/3 Cleared!`;
+              resultSub.textContent = `Time: ${runElapsed.toFixed(2)}s`;
+              nextBtn.textContent = 'Next Daily →';
+            } else {
+              const totalT = dailyResults.reduce((a, b) => a + b.time, 0);
+              resultTitle.textContent = '⚡ Daily Run Complete!';
+              resultSub.textContent = `Total Time: ${totalT.toFixed(2)}s`;
+              nextBtn.textContent = 'Share Score';
+            }
+          }
+        } else {
+          SFX.crash();
+          failPoint = { x: player.x, y: player.y };
+          statusPill.className = 'status-pill fail';
+          statusPill.textContent = resType === 'lift' ? 'LET GO' : 'CRASHED';
+          persistSave();
+
+          resultTitle.textContent = resType === 'lift' ? 'You Lifted Your Finger!' : 'Hit a Wall in the Dark!';
+          resultSub.textContent = 'Watch your path replay above, then try again.';
+          nextBtn.textContent = mode === 'campaign'
+            ? (currentStage.num < saveData.highestUnlocked ? `Stage ${currentStage.num + 1} →` : 'Stages')
+            : 'Home';
+        }
+
+        hintBar.style.display = 'none';
+        resultCard.classList.add('visible');
+      }
+
+      // Pointer input (works seamlessly with Android touch & desktop mouse)
+      canvas.addEventListener('pointerdown', (e) => {
+        if (phase !== 'ready') return;
+        const pt = toLogicalCoords(e.clientX, e.clientY);
+        const dist = Math.hypot(pt.x - player.x, pt.y - player.y);
+        if (dist <= 44) {
+          ensureAudio();
+          canvas.setPointerCapture(e.pointerId);
+          activePointerId = e.pointerId;
+          dragging = true;
+          phase = 'running';
+          runStartMs = performance.now();
+          pathPoints = [{ x: player.x, y: player.y, t: 0 }];
+          statusPill.className = 'status-pill dark';
+          statusPill.textContent = 'IN THE DARK';
+          hintBar.innerHTML = 'Keep dragging continuously to the <strong>green finish zone</strong>!';
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (phase !== 'running' || !dragging || e.pointerId !== activePointerId) return;
+        const pt = toLogicalCoords(e.clientX, e.clientY);
+        const targetX = Math.max(PLAYER_R, Math.min(LOGICAL_W - PLAYER_R, pt.x));
+        const targetY = Math.max(PLAYER_R, Math.min(LOGICAL_H - PLAYER_R, pt.y));
+
+        // Sub-step movement to prevent tunneling through thin walls on fast swipes
+        const dx = targetX - player.x;
+        const dy = targetY - player.y;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(1, Math.ceil(dist / 4));
+        const tSec = performance.now() / 1000;
+
+        for (let s = 1; s <= steps; s++) {
+          const nx = player.x + (dx * s) / steps;
+          const ny = player.y + (dy * s) / steps;
+
+          // Check static walls
+          for (const w of currentStage.walls) {
+            if (circleHitsRect(nx, ny, PLAYER_R - 1, w)) {
+              player.x = nx;
+              player.y = ny;
+              pathPoints.push({ x: nx, y: ny, t: performance.now() - runStartMs });
+              finishRun('crash');
+              return;
+            }
+          }
+          // Check moving walls
+          for (const m of currentStage.movers) {
+            const mr = getMoverRect(m, tSec);
+            if (circleHitsRect(nx, ny, PLAYER_R - 1, mr)) {
+              player.x = nx;
+              player.y = ny;
+              pathPoints.push({ x: nx, y: ny, t: performance.now() - runStartMs });
+              finishRun('crash');
+              return;
+            }
+          }
+          // Check goal
+          if (Math.hypot(nx - currentStage.goal.x, ny - currentStage.goal.y) <= GOAL_R + PLAYER_R * 0.4) {
+            player.x = nx;
+            player.y = ny;
+            pathPoints.push({ x: nx, y: ny, t: performance.now() - runStartMs });
+            finishRun('win');
+            return;
+          }
+        }
+
+        player.x = targetX;
+        player.y = targetY;
+        const lastP = pathPoints[pathPoints.length - 1];
+        if (!lastP || Math.hypot(player.x - lastP.x, player.y - lastP.y) >= 3) {
+          pathPoints.push({ x: player.x, y: player.y, t: performance.now() - runStartMs });
+        }
+
+        // Trigger mid-run Flashlight pulse if enabled
+        if (currentStage.hasFlash && !currentStage.flashTriggered && player.y < LOGICAL_H * 0.56) {
+          currentStage.flashTriggered = true;
+          flashUntil = performance.now() + 280;
+          SFX.flash();
+        }
+      });
+
+      function handlePointerEnd(e) {
+        if (phase === 'running' && dragging && e.pointerId === activePointerId) {
+          finishRun('lift');
+        }
+      }
+      canvas.addEventListener('pointerup', handlePointerEnd);
+      canvas.addEventListener('pointercancel', handlePointerEnd);
+
+      // ---------- RENDER LOOP ----------
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+      }
+
+      function render(now) {
+        requestAnimationFrame(render);
+        if (!screens.game.classList.contains('active') || !currentStage) return;
+
+        const tSec = now / 1000;
+
+        // Update preview countdown
+        if (phase === 'preview') {
+          const elapsed = (now - phaseStart) / 1000;
+          const rem = Math.max(0, currentStage.previewSec - elapsed);
+          const ceilRem = Math.ceil(rem);
+          if (ceilRem < lastTickSec && ceilRem > 0) {
+            lastTickSec = ceilRem;
+            SFX.tick();
+          }
+          statusPill.textContent = `${rem.toFixed(1)}s`;
+
+          if (elapsed >= currentStage.previewSec) {
+            phase = 'ready';
+            SFX.dark();
+            statusPill.className = 'status-pill dark';
+            statusPill.textContent = 'DRAG DOT';
+            hintBar.innerHTML = 'Lights out! Hold &amp; drag the <strong>cyan dot</strong> to the finish.';
+          }
+        }
+
+        // Clear background
+        ctx.fillStyle = '#05070e';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        const isFlashActive = phase === 'running' && now < flashUntil;
+        const showMap = phase === 'preview' || phase === 'reveal' || isFlashActive;
+
+        // Subtle grid when lights are on
+        if (showMap) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+          ctx.lineWidth = 1;
+          for (let gx = 40; gx < LOGICAL_W; gx += 40) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, LOGICAL_H);
+            ctx.stroke();
+          }
+          for (let gy = 40; gy < LOGICAL_H; gy += 40) {
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(LOGICAL_W, gy);
+            ctx.stroke();
+          }
+        }
+
+        // Draw walls & goal when visible
+        if (showMap) {
+          const alpha = isFlashActive ? Math.max(0.25, (flashUntil - now) / 280) : 1;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+
+          // Static walls
+          ctx.fillStyle = '#ff3b5c';
+          ctx.shadowColor = 'rgba(255, 59, 92, 0.55)';
+          ctx.shadowBlur = 12;
+          for (const w of currentStage.walls) {
+            drawRoundedRect(w.x, w.y, w.w, w.h, 6);
+          }
+
+          // Moving walls
+          ctx.fillStyle = '#a855f7';
+          ctx.shadowColor = 'rgba(168, 85, 247, 0.7)';
+          ctx.shadowBlur = 14;
+          for (const m of currentStage.movers) {
+            const mr = getMoverRect(m, tSec);
+            drawRoundedRect(mr.x, mr.y, mr.w, mr.h, 6);
+          }
+
+          // Goal Zone
+          ctx.shadowColor = 'rgba(16, 235, 155, 0.7)';
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = 'rgba(16, 235, 155, 0.18)';
+          ctx.beginPath();
+          ctx.arc(currentStage.goal.x, currentStage.goal.y, GOAL_R, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#10eb9b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(currentStage.goal.x, currentStage.goal.y, GOAL_R, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#10eb9b';
+          ctx.font = '800 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('GOAL', currentStage.goal.x, currentStage.goal.y);
+
+          ctx.restore();
+        }
+
+        // Faint trail while dragging in the dark
+        if (phase === 'running' && pathPoints.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.16)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
+          for (let i = 1; i < pathPoints.length; i++) {
+            ctx.lineTo(pathPoints[i].x, pathPoints[i].y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Sped-up Reveal Replay
+        if (phase === 'reveal' && pathPoints.length > 1) {
+          const prog = Math.min(1, (now - replayStartMs) / REPLAY_DUR);
+          const count = Math.max(2, Math.floor(prog * pathPoints.length));
+
+          ctx.save();
+          ctx.strokeStyle = outcome === 'win' ? '#10eb9b' : '#00e5ff';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.shadowColor = outcome === 'win' ? 'rgba(16, 235, 155, 0.7)' : 'rgba(0, 229, 255, 0.7)';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
+          for (let i = 1; i < count; i++) {
+            ctx.lineTo(pathPoints[i].x, pathPoints[i].y);
+          }
+          ctx.stroke();
+
+          const head = pathPoints[count - 1];
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (prog >= 1 && failPoint) {
+            ctx.strokeStyle = '#ff3b5c';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(failPoint.x - 8, failPoint.y - 8);
+            ctx.lineTo(failPoint.x + 8, failPoint.y + 8);
+            ctx.moveTo(failPoint.x + 8, failPoint.y - 8);
+            ctx.lineTo(failPoint.x - 8, failPoint.y + 8);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Draw Player Dot (always visible except during replay head override)
+        if (phase !== 'reveal') {
+          ctx.save();
+          // Pulsing halo when ready to drag
+          if (phase === 'ready') {
+            const pulse = 18 + Math.sin(now / 180) * 6;
+            ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, pulse, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.shadowColor = 'rgba(0, 229, 255, 0.9)';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = '#00e5ff';
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, PLAYER_R, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#e8fdff';
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, PLAYER_R * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Countdown bar at top of canvas during preview
+        if (phase === 'preview') {
+          const frac = Math.max(0, 1 - (now - phaseStart) / (currentStage.previewSec * 1000));
+          ctx.fillStyle = '#00e5ff';
+          ctx.fillRect(0, 0, LOGICAL_W * frac, 4);
+        }
+      }
+
+      requestAnimationFrame(render);
+
+      // ---------- BUTTON LISTENERS ----------
+      continueBtn.addEventListener('click', () => {
+        ensureAudio();
+        startCampaignStage(Math.min(TOTAL_STAGES, saveData.highestUnlocked));
+      });
+
+      document.getElementById('stageSelectBtn').addEventListener('click', () => showScreen('stages'));
+      document.getElementById('dailyBtn').addEventListener('click', () => {
+        ensureAudio();
+        startDailyRun();
+      });
+
+      document.getElementById('stagesBackBtn').addEventListener('click', () => showScreen('home'));
+      document.getElementById('gameBackBtn').addEventListener('click', () => {
+        phase = 'idle';
+        showScreen(mode === 'campaign' ? 'stages' : 'home');
+      });
+
+      retryBtn.addEventListener('click', () => beginStage());
+      replayWatchBtn.addEventListener('click', () => {
+        if (phase === 'reveal') replayStartMs = performance.now();
+      });
+
+      nextBtn.addEventListener('click', () => {
+        if (mode === 'campaign') {
+          if (outcome === 'win') {
+            if (currentStage.isFinal) {
+              showScreen('home');
+            } else {
+              startCampaignStage(currentStage.num + 1);
+            }
+          } else {
+            if (currentStage.num < saveData.highestUnlocked) {
+              startCampaignStage(currentStage.num + 1);
+            } else {
+              showScreen('stages');
+            }
+          }
+        } else {
+          if (outcome === 'win' && dailyIdx < dailyStages.length - 1) {
+            dailyIdx++;
+            currentStage = dailyStages[dailyIdx];
+            beginStage();
+          } else if (outcome === 'win') {
+            const totalT = dailyResults.reduce((a, b) => a + b.time, 0).toFixed(2);
+            const shareText = `BLINK Daily (${getTodayKey()}) ⚡\n🟩🟩🟩 Cleared 3/3 in ${totalT}s!\nPlayed on BLINK ${APP_VERSION}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareText).then(() => showToast('Daily score copied!')).catch(() => showToast('Daily Complete!'));
+            } else {
+              showToast('Daily Complete!');
+            }
+          } else {
+            showScreen('home');
+          }
+        }
+      });
+
+      function toggleSound() {
+        saveData.soundMuted = !saveData.soundMuted;
+        persistSave();
+        syncSoundUI();
+      }
+      homeSoundBtn.addEventListener('click', toggleSound);
+      gameSoundBtn.addEventListener('click', toggleSound);
+      toggleSoundSetting.addEventListener('click', toggleSound);
+
+      toggleHapticsSetting.addEventListener('click', () => {
+        saveData.haptics = !saveData.haptics;
+        persistSave();
+        syncSoundUI();
+      });
+
+      document.getElementById('openSettingsBtn').addEventListener('click', () => settingsModal.classList.add('open'));
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => settingsModal.classList.remove('open'));
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) settingsModal.classList.remove('open');
+      });
+
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        if (confirm('Reset all 74 stages and local stats? This cannot be undone.')) {
+          saveData = defaultSave();
+          persistSave();
+          settingsModal.classList.remove('open');
+          refreshHomeUI();
+          showToast('Progress reset');
+        }
+      });
+
+      // Boot
+      refreshHomeUI();
+    })();
+  </script>
+</body>
+</html>
